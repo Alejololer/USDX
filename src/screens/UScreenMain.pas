@@ -150,7 +150,11 @@ begin
 
       SDLK_F5: begin // rescan song folders
         if not Songs.Processing then
+        begin
           Songs.LoadSongList;
+          // ponytail: hardcoded English; add a language key if upstreamed
+          ScreenPopupInfo.ShowPopup(Format('Song rescan complete: %d songs', [Songs.SongList.Count]));
+        end;
         Exit;
       end;
     end;

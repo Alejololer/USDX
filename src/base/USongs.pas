@@ -169,6 +169,7 @@ uses
   StrUtils,
   SDL2,
   UCommandLine,
+  UDisplay,
   UFiles,
   UGraphic,
   UMain,
@@ -295,6 +296,11 @@ begin
 
     Log.LogStatus('Searching For Songs', 'SongList');
 
+    // free old song objects so a rescan does not duplicate the library
+    for I := 0 to SongList.Count - 1 do
+      TSong(SongList[I]).Free;
+    SongList.Clear;
+
     fDiscoveringDirectories := false;
     fDiscoveryDirCount := 0;
     fDiscoveryDirsScanned := 0;
@@ -333,7 +339,10 @@ begin
     if assigned(ScreenSong)  then
     begin
       ScreenSong.GenerateThumbnails();
-      ScreenSong.OnShow; // refresh ScreenSong
+      // OnShow only when the song screen is visible (rescan hotkey);
+      // from other screens it runs naturally on entering the screen
+      if (Display <> nil) and (Display.CurrentScreen = @ScreenSong) then
+        ScreenSong.OnShow;
     end;
 
   finally

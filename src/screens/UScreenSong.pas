@@ -990,7 +990,11 @@ begin
       SDLK_F5: // rescan song folders
         begin
           if not Songs.Processing then
+          begin
             Songs.LoadSongList;
+            // ponytail: hardcoded English; add a language key if upstreamed
+            ScreenPopupInfo.ShowPopup(Format('Song rescan complete: %d songs', [Songs.SongList.Count]));
+          end;
           Exit;
         end;
 
@@ -2083,6 +2087,14 @@ var
   Song: TSong;
   Event: TSDL_Event;
 begin
+  // drop old cover buttons and their interactions so a rescan can rebuild
+  // them; without this, AddButton writes past the fixed-length Button array
+  for I := 0 to High(Button) do
+    Button[I].Free;
+  ClearButtons();
+  SetLength(Interactions, 0);
+  ButtonPos := -1;
+
   if (Length(CatSongs.Song) <= 0) then
     Exit;
 
