@@ -348,8 +348,9 @@ end;
 
 procedure TSongs.LoadSongList;
 begin
-  fParseSongDirectory := true;
-  Resume();
+  // ponytail: synchronous rescan on the caller's thread; the threaded path is
+  // broken (GL texture calls off the main thread) — see comment in Create()
+  int_LoadSongList();
 end;
 
 procedure TSongs.FindFilesByExtension(const Dir: IPath; const Ext: IPath; Recursive: Boolean; var Files: TPathDynArray);

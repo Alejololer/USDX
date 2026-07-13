@@ -987,6 +987,13 @@ begin
             StartMedley(5, msCalculated);
         end;
 
+      SDLK_F5: // rescan song folders
+        begin
+          if not Songs.Processing then
+            Songs.LoadSongList;
+          Exit;
+        end;
+
       SDLK_R:
         begin
           if (Songs.SongList.Count > 0) and
