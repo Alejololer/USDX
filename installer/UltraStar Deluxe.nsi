@@ -72,8 +72,9 @@ InstallDir "${PRODUCT_PATH}"
 InstallDirRegKey "${PRODUCT_UNINST_ROOT_KEY}" "${PRODUCT_UNINST_KEY}" "InstallDir"
 
 ; Windows Vista / Windows 7:
-; must be "user" for UAC plugin 
-RequestExecutionLevel user
+; ponytail: UAC plugin dropped — its RunElevated re-launch is broken on
+; current Windows 11; standard OS elevation prompt instead
+RequestExecutionLevel admin
 
 ; ~+~ ~+~ ~+~ ~+~ ~+~ ~+~ ~+~ ~+~ ~+~ ~+~ ~+~ ~+~
 ; Interface Settings
@@ -136,8 +137,9 @@ RequestExecutionLevel user
 !define MUI_FINISHPAGE_RUN_NOTCHECKED
 !define MUI_FINISHPAGE_RUN_FUNCTION RunAppAsUser 
 
-Function RunAppAsUser 
-    UAC::ShellExec 'open' '' '$INSTDIR\${exe}.exe' '' '$INSTDIR'
+Function RunAppAsUser
+    ; launch via explorer so the game runs de-elevated as the desktop user
+    Exec '"$WINDIR\explorer.exe" "$INSTDIR\${exe}.exe"'
 FunctionEnd
 
 !define MUI_FINISHPAGE_LINK "$(page_finish_linktxt)"
@@ -209,7 +211,9 @@ FunctionEnd
 ; Sets $UseAppData, $UserDataPath and $ConfigIniPath
 Function DetermineUserDataDir
 	Delete "$INSTDIR\config.use"
-	!insertmacro UAC.CallFunctionAsUser CheckInstDirUserPermissions
+	; runs as admin now (UAC plugin removed); equivalent in practice because
+	; AccessControl grants (BU) write on $INSTDIR before this is called
+	Call CheckInstDirUserPermissions
 	IfFileExists "$INSTDIR\config.use" 0 notexists
 	StrCpy $UseAppData false
 	StrCpy $UserDataPath "$INSTDIR"
@@ -618,8 +622,6 @@ FunctionEnd
 
 Function .onInit
 
-	${UAC.I.Elevate.AdminOnly}
-
 	System::Call 'kernel32::CreateMutexA(i 0, i 0, t "USdx Installer.exe") ?e'
 
 	Pop $R0
@@ -695,9 +697,7 @@ continue:
 FunctionEnd
 
 Function .onInstFailed
-	${UAC.Unload}
 FunctionEnd
- 
+
 Function .onInstSuccess
-	${UAC.Unload}
 FunctionEnd
