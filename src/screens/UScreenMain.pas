@@ -147,6 +147,12 @@ begin
         Result := false;
         Exit;
       end;
+
+      SDLK_F5: begin // rescan song folders
+        if not Songs.Processing then
+          Songs.LoadSongList;
+        Exit;
+      end;
     end;
 
     // check special keys
