@@ -205,6 +205,8 @@ var
   FileName: IPath;
   SubDirs: TPathDynArray;
   SubDirCount, SubDirIdx: Integer;
+  ChildDirs: TPathDynArray;
+  ChildCount, ChildIdx: Integer;
 begin
   SetLength(Result, 1);
   Result[0] := StartDir;
@@ -217,7 +219,14 @@ begin
   if not Recursive then
     Exit;
 
-  Iter := FileSystem.FileFind(StartDir.Append('*'), faDirectory);
+  // ponytail: include faHidden/faSysFile so hidden or system directories are
+  // scanned too. The FPC RTL silently SKIPS entries with the Hidden or System
+  // attribute when they are not requested, and Google Drive (and other sync
+  // clients) mark synced song folders that way -- causing most of a large
+  // library to never load. We also collect every immediate subdirectory name
+  // and close the FindFirst handle before recursing.
+  SetLength(ChildDirs, 0);
+  Iter := FileSystem.FileFind(StartDir.Append('*'), faDirectory or faHidden or faSysFile);
   while Iter.HasNext do
   begin
     FileInfo := Iter.Next;
@@ -227,15 +236,23 @@ begin
        (not FileName.Equals('..')) and
        (not FileName.Equals('')) then
     begin
-      Log.LogDebug('Recursing: ' + StartDir.Append(FileName).ToWide, 'TSongs.FindFilesByExtension');
-      SubDirs := CollectDirectories(StartDir.Append(FileName), true, Owner);
-      SubDirCount := Length(SubDirs);
-      if SubDirCount > 0 then
-      begin
-        SetLength(Result, Length(Result) + SubDirCount);
-        for SubDirIdx := 0 to SubDirCount - 1 do
-          Result[High(Result) - SubDirCount + 1 + SubDirIdx] := SubDirs[SubDirIdx];
-      end;
+      ChildCount := Length(ChildDirs);
+      SetLength(ChildDirs, ChildCount + 1);
+      ChildDirs[ChildCount] := StartDir.Append(FileName);
+    end;
+  end;
+  Iter := nil; // release the search handle before recursing
+
+  for ChildIdx := 0 to High(ChildDirs) do
+  begin
+    Log.LogDebug('Recursing: ' + ChildDirs[ChildIdx].ToWide, 'TSongs.FindFilesByExtension');
+    SubDirs := CollectDirectories(ChildDirs[ChildIdx], true, Owner);
+    SubDirCount := Length(SubDirs);
+    if SubDirCount > 0 then
+    begin
+      SetLength(Result, Length(Result) + SubDirCount);
+      for SubDirIdx := 0 to SubDirCount - 1 do
+        Result[High(Result) - SubDirCount + 1 + SubDirIdx] := SubDirs[SubDirIdx];
     end;
   end;
 end;
@@ -380,7 +397,9 @@ begin
 
   for DirIndex := 0 to High(DirList) do
   begin
-    Iter := FileSystem.FileFind(DirList[DirIndex].Append('*.txt'), 0);
+    // ponytail: include faHidden/faSysFile so hidden or system .txt files
+    // (e.g. on Google Drive synced folders) are not silently skipped.
+    Iter := FileSystem.FileFind(DirList[DirIndex].Append('*.txt'), faHidden or faSysFile);
     while Iter.HasNext do
     begin
       FileInfo := Iter.Next;

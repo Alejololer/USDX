@@ -444,7 +444,7 @@ end;
 
 function TFileSystemImpl.FindNext(var F: TSytemSearchRec): integer;
 begin
-  Result := SysUtils.FindNext(F);;
+  Result := SysUtils.FindNext(F);
 end;
 
 procedure TFileSystemImpl.FindClose(var F: TSytemSearchRec);
