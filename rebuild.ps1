@@ -58,7 +58,8 @@ if (-not (Test-Path "$root\src\config-win.inc")) {
 Write-Host "==> Building (autogen / configure / make) ..." -ForegroundColor Cyan
 $env:MSYSTEM = 'MSYS'
 # no double quotes inside the bash command: PowerShell mangles embedded quotes
-$bashCmd = 'export PATH=/usr/bin:/mingw64/bin:/c/FPC/3.2.2/bin:/c/FPC/3.2.2/bin/i386-win32:$PATH MAKE=/usr/bin/make FPCCFG=/c/FPC/3.2.2/bin/i386-win32/fpc.cfg FPCDIR=/c/FPC/3.2.2 FPCMAKE=/c/FPC/3.2.2/bin/i386-win32/fpcmake; cd /c/Users/Alejo/Documents/USDX && { test -f config.log || ./autogen.sh; } && { test -f Makefile || ./configure; } && make'
+$msysRoot = '/' + ($root -replace '\\', '/' -replace '^([A-Za-z]):', '$1')  # C:\a\b -> /C/a/b
+$bashCmd = "export PATH=/usr/bin:/mingw64/bin:/c/FPC/3.2.2/bin:/c/FPC/3.2.2/bin/i386-win32:`$PATH MAKE=/usr/bin/make FPCCFG=/c/FPC/3.2.2/bin/i386-win32/fpc.cfg FPCDIR=/c/FPC/3.2.2 FPCMAKE=/c/FPC/3.2.2/bin/i386-win32/fpcmake; cd $msysRoot && { test -f config.log || ./autogen.sh; } && { test -f Makefile || ./configure; } && make"
 & $msysBash -lc $bashCmd
 if ($LASTEXITCODE -ne 0) { Write-Error "build failed"; exit $LASTEXITCODE }
 
