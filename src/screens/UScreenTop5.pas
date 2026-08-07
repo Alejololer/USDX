@@ -110,6 +110,10 @@ begin
         begin
           ScreenPopupHelp.ShowPopup();
         end;
+      SDLK_F2:
+        begin
+          ScreenPopupQueue.Focus;
+        end;
       SDLK_RIGHT:
         begin
           inc(DifficultyShow);

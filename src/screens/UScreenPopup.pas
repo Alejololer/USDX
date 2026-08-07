@@ -286,6 +286,30 @@ type
     function Draw: boolean; override;
 end;
 
+  {* Party-night song queue panel. Unlike the other popups this one never
+   * closes: it stays on screen as a small corner readout so the queue is
+   * always visible, and only grabs the keyboard while Focused (opened with
+   * F2). See UNote.QueueAdd / QueueStartNext for the queue itself. *}
+  TScreenPopupQueue = class(TMenu)
+  private
+    Search:  UTF8String;
+    Matches: array of integer; // indices into CatSongs.Song
+    Sel:     integer;
+
+    procedure Refilter;
+    procedure PrintLine(X, Y: integer; const S: UTF8String; Size: integer = 16);
+  public
+    Visible: boolean; // always true once created; kept for the shared popup pattern
+    Focused: boolean; // whether it currently owns the keyboard
+
+    constructor Create; override;
+    function ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean; override;
+    function ParseMouse(MouseButton: integer; BtnDown: boolean; X, Y: integer): boolean; override;
+    procedure Focus;
+    procedure Unfocus;
+    function Draw: boolean; override;
+  end;
+
 var
   //ISelections: array of string;
   SelectValue: integer;
@@ -2747,6 +2771,219 @@ begin
     glVertex2f(X+W, tY);
     glVertex2f(X, tY);
   glEnd;
+end;
+
+{ TScreenPopupQueue }
+
+constructor TScreenPopupQueue.Create;
+begin
+  inherited Create;
+  Visible := true; // this panel never closes
+  Focused := false;
+  Sel := 0;
+end;
+
+procedure TScreenPopupQueue.Refilter;
+var
+  I: integer;
+  Q: UTF8String;
+begin
+  SetLength(Matches, 0);
+  Sel := 0;
+
+  Q := Trim(LowerCase(TransliterateToASCII(Search)));
+  if (Q = '') then
+    Exit;
+
+  for I := 0 to High(CatSongs.Song) do
+  begin
+    if CatSongs.Song[I].Main then
+      Continue;
+
+    if (Pos(Q, CatSongs.Song[I].ArtistASCII + ' ' + CatSongs.Song[I].TitleASCII) > 0) then
+    begin
+      SetLength(Matches, Length(Matches) + 1);
+      Matches[High(Matches)] := I;
+      if (Length(Matches) = 10) then // = number of rows drawn
+        Break;
+    end;
+  end;
+end;
+
+procedure TScreenPopupQueue.PrintLine(X, Y: integer; const S: UTF8String; Size: integer = 16);
+begin
+  glColor4f(1, 1, 1, 1);
+  SetFontFamily(0);
+  SetFontStyle(0);
+  SetFontItalic(false);
+  SetFontSize(Size);
+  SetFontPos(X, Y);
+  glPrint(S);
+end;
+
+procedure TScreenPopupQueue.Focus;
+begin
+  Focused := true;
+  Search := '';
+  Refilter;
+  SetTextInput(true);
+end;
+
+procedure TScreenPopupQueue.Unfocus;
+begin
+  if not Focused then
+    Exit;
+
+  Focused := false;
+  SetTextInput(false);
+end;
+
+function TScreenPopupQueue.ParseMouse(MouseButton: integer; BtnDown: boolean; X, Y: integer): boolean;
+begin
+  Result := true; // ponytail: keyboard-only feature, swallow stray clicks
+end;
+
+function TScreenPopupQueue.ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean;
+var
+  Idx: integer;
+begin
+  Result := true;
+  if not PressedDown then
+    Exit;
+
+  if (IsAlphaNumericChar(CharCode) or IsPunctuationChar(CharCode) or (CharCode = Ord(' '))) then
+  begin
+    Search := Search + UCS4ToUTF8String(CharCode);
+    Refilter;
+    Exit;
+  end;
+
+  case PressedKey of
+    SDLK_ESCAPE, SDLK_F2:
+      Unfocus;
+
+    SDLK_BACKSPACE:
+      if (Length(Search) > 0) then
+      begin
+        Search := UTF8Copy(Search, 1, LengthUTF8(Search) - 1);
+        Refilter;
+      end;
+
+    SDLK_DOWN:
+      if (Sel < High(Matches)) then
+        Inc(Sel);
+
+    SDLK_UP:
+      if (Sel > 0) then
+        Dec(Sel);
+
+    SDLK_DELETE:
+      if (Length(SongQueue) > 0) then
+        SetLength(SongQueue, Length(SongQueue) - 1);
+
+    SDLK_F3:
+      begin
+        Ini.QueueRotation := 1 - Ini.QueueRotation;
+        Ini.Save;
+      end;
+
+    SDLK_F4:
+      QueueStartNext;
+
+    SDLK_RETURN:
+      if (Length(Matches) > 0) then
+      begin
+        Idx := Matches[Sel];
+        QueueAdd(CatSongs.Song[Idx].Artist, CatSongs.Song[Idx].Title);
+        Search := '';
+        Refilter;
+        AudioPlayback.PlaySound(SoundLib.Change);
+      end;
+  end;
+end;
+
+function TScreenPopupQueue.Draw: boolean;
+var
+  ShowOnCurrent: boolean;
+  I, Y, Left, Top, Right, Bottom: integer;
+begin
+  Result := true;
+
+  ShowOnCurrent :=
+    (Display.CurrentScreen = @ScreenSing)  or
+    (Display.CurrentScreen = @ScreenSong)  or
+    (Display.CurrentScreen = @ScreenScore) or
+    (Display.CurrentScreen = @ScreenTop5)  or
+    (Display.CurrentScreen = @ScreenMain);
+
+  if (not Focused) and (not ShowOnCurrent) then
+    Exit;
+
+  glClear(GL_DEPTH_BUFFER_BIT);
+
+  if Focused then
+  begin
+    Left := 380; Top := 5; Right := 795; Bottom := 330;
+  end
+  else
+  begin
+    Left := 590; Top := 5; Right := 795;
+    Bottom := Top + 24 + 14 + 6; // header line + one "next song" line
+  end;
+
+  glEnable(GL_BLEND);
+  glBegin(GL_QUADS);
+    glColor4f(0.1, 0.1, 0.1, 0.75); glVertex2f(Left, Top);
+    glColor4f(0.1, 0.1, 0.1, 0.75); glVertex2f(Right, Top);
+    glColor4f(0.1, 0.1, 0.1, 0.75); glVertex2f(Right, Bottom);
+    glColor4f(0.1, 0.1, 0.1, 0.75); glVertex2f(Left, Bottom);
+  glEnd;
+  glDisable(GL_BLEND);
+
+  Y := Top + 4;
+
+  if Focused then
+  begin
+    if (Ini.QueueRotation = 1) then
+      PrintLine(Left + 6, Y, 'QUEUE   rotation: on  (F3)')
+    else
+      PrintLine(Left + 6, Y, 'QUEUE   rotation: off (F3)');
+    Inc(Y, 22);
+
+    PrintLine(Left + 6, Y, 'search> ' + Search);
+    Inc(Y, 20);
+
+    for I := 0 to High(Matches) do
+    begin
+      if (I = Sel) then
+        PrintLine(Left + 10, Y, '> ' + CatSongs.Song[Matches[I]].Artist + ' - ' + CatSongs.Song[Matches[I]].Title, 14)
+      else
+        PrintLine(Left + 22, Y, CatSongs.Song[Matches[I]].Artist + ' - ' + CatSongs.Song[Matches[I]].Title, 14);
+      Inc(Y, 16);
+    end;
+
+    Inc(Y, 6);
+    PrintLine(Left + 6, Y, Format('queued (%d):', [Length(SongQueue)]));
+    Inc(Y, 18);
+
+    I := 0;
+    while (I <= High(SongQueue)) and (Y <= Bottom - 34) do
+    begin
+      PrintLine(Left + 10, Y, Format('%d. %s - %s', [I + 1, SongQueue[I].Artist, SongQueue[I].Title]), 14);
+      Inc(Y, 16);
+      Inc(I);
+    end;
+
+    PrintLine(Left + 6, Bottom - 16, 'Enter add  Del drop last  F2/Esc unfocus  F4 sing next', 12);
+  end
+  else
+  begin
+    PrintLine(Left + 6, Y, Format('queue (%d)   F2', [Length(SongQueue)]));
+    Inc(Y, 18);
+
+    if (Length(SongQueue) > 0) then
+      PrintLine(Left + 10, Y, 'next: ' + SongQueue[0].Artist + ' - ' + SongQueue[0].Title, 12);
+  end;
 end;
 
 end.

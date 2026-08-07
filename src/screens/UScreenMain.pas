@@ -157,6 +157,16 @@ begin
         end;
         Exit;
       end;
+
+      SDLK_F2: begin // focus the party song queue panel
+        ScreenPopupQueue.Focus;
+        Exit;
+      end;
+
+      SDLK_F4: begin // start singing the queue
+        QueueStartNext;
+        Exit;
+      end;
     end;
 
     // check special keys

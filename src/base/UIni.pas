@@ -151,6 +151,7 @@ type
       Debug:          integer;
       AVDelay:        integer;
       MicDelay:       integer;
+      QueueRotation:  integer; // 0 = off, 1 = rotate registered singers across the party queue
 
       // Graphics
       MaxFramerate:   byte;
@@ -1565,6 +1566,8 @@ begin
 
   MicDelay := IniFile.ReadInteger('Game', 'MicDelay', 140);
 
+  QueueRotation := IniFile.ReadInteger('Game', 'QueueRotation', 0);
+
   // Read Users Info (Network)
   DataBase.ReadUsers;
 
@@ -1885,6 +1888,7 @@ begin
 
     IniFile.WriteInteger('Game', 'AVDelay', AVDelay);
     IniFile.WriteInteger('Game', 'MicDelay', MicDelay);
+    IniFile.WriteInteger('Game', 'QueueRotation', QueueRotation);
 
     // MaxFramerate
     IniFile.WriteString('Graphics', 'MaxFramerate', IMaxFramerate[MaxFramerate]);

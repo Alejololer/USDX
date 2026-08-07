@@ -356,7 +356,9 @@ begin
       else if (ScreenPopupScoreDownload <> nil) and ScreenPopupScoreDownload.Visible then
         ScreenPopupScoreDownload.Draw
       else if (ScreenPopupHelp <> nil) and ScreenPopupHelp.Visible then
-        ScreenPopupHelp.Draw;
+        ScreenPopupHelp.Draw
+      else if (ScreenPopupQueue <> nil) and ScreenPopupQueue.Visible then
+        ScreenPopupQueue.Draw;
 
       // fade
       FadeStartTime := 0;

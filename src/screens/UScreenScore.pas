@@ -393,6 +393,11 @@ begin
           ScreenPopupHelp.ShowPopup();
         end;
 
+      SDLK_F2:
+        begin
+          ScreenPopupQueue.Focus;
+        end;
+
       SDLK_RETURN:
         begin
          if (Interaction <> -1) then
@@ -401,6 +406,11 @@ begin
          begin
            if (FinishScreenDraw = true) then
            begin
+
+             if QueueStartNext then // party queue: sing the next song immediately
+             begin
+               Exit;
+             end;
 
              if (CurrentSong.isDuet) or (ScreenSong.RapToFreestyle) or (ScreenSong.Mode = smMedley) then
                FadeTo(@ScreenSong)

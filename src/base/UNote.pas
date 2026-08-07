@@ -122,6 +122,13 @@ type
     NumPlayer:          integer;
   end;
 
+  {* Party-night song queue entry. Stored by name (not TSong ref/index) so
+   * it survives a song rescan / re-sort / re-filter - see QueueStartNext. *}
+  TQueueItem = record
+    Artist: UTF8String;
+    Title:  UTF8String;
+  end;
+
 {* Player and music info *}
 var
   {**
@@ -143,6 +150,12 @@ var
 
   PlaylistMedley: TMedleyPlaylist;  // playlist medley
 
+  {**
+   * Party-night song queue. Ephemeral (not persisted to disk).
+   *}
+  SongQueue:   array of TQueueItem;
+  QueueRotIdx: integer;  // index of the next registered singer for rotation
+
 const
   MAX_SONG_SCORE = 10000;     // max. achievable points per song
   MAX_SONG_LINE_BONUS = 1000; // max. achievable line bonus per song
@@ -156,6 +169,10 @@ function  GetMidBeat(Time: real): real;
 function  GetTimeFromBeat(Beat: integer; SelfSong: TSong = nil): real;
 
 procedure SingJukebox(Screen: TScreenJukebox);
+
+procedure QueueAdd(const Artist, Title: UTF8String);
+procedure QueueApplyRotation;
+function  QueueStartNext: boolean;
 
 implementation
 
@@ -175,6 +192,7 @@ uses
   UPathUtils,
   UPlatform,
   UPlaylist,
+  UScreenScore,
   USkins,
   USongs,
   UThemes;
@@ -659,6 +677,81 @@ begin
     end; // for PlayerIndex
   end; // for ActualBeat
   //Log.LogStatus('EndBeat', 'NewBeat');
+end;
+
+procedure QueueAdd(const Artist, Title: UTF8String);
+begin
+  SetLength(SongQueue, Length(SongQueue) + 1);
+  SongQueue[High(SongQueue)].Artist := Artist;
+  SongQueue[High(SongQueue)].Title  := Title;
+end;
+
+procedure QueueApplyRotation;
+var
+  N: integer;
+begin
+  if (Ini.QueueRotation = 0) then
+    Exit;
+
+  N := IPlayersVals[Ini.Players]; // UIni.pas -> 1,2,3,4,6
+  if (N < 2) then
+    Exit;
+
+  PlayersPlay := 1; // ponytail: one singer at a time, mic still handed over by hand
+  if (Length(Player) < 1) then
+    SetLength(Player, 1);
+
+  Player[0].Name  := Ini.Name[QueueRotIdx mod N];
+  Player[0].Level := Ini.PlayerLevel[QueueRotIdx mod N];
+  QueueRotIdx := (QueueRotIdx + 1) mod N;
+end;
+
+function QueueStartNext: boolean;
+var
+  I, Idx: integer;
+begin
+  Result := false;
+  Idx := -1;
+
+  while (Length(SongQueue) > 0) do
+  begin
+    Idx := PlayListMan.FindSongIndexByNames(SongQueue[0].Artist, SongQueue[0].Title);
+
+    for I := 0 to High(SongQueue) - 1 do
+      SongQueue[I] := SongQueue[I + 1];
+    SetLength(SongQueue, Length(SongQueue) - 1);
+
+    if (Idx >= 0) then
+      Break; // else: song vanished (rescan/deleted) - try the next queued entry
+  end;
+
+  if (Idx < 0) then
+    Exit;
+
+  CatSongs.Selected         := Idx;
+  ScreenSong.Mode           := smNormal; // else ScreenSing.OnShow would replay a medley
+  ScreenSong.RapToFreestyle := false;
+  ScreenSong.StopMusicPreview;
+  SoundLib.PauseBgMusic;
+
+  // ScreenMain/ScreenSong normally set PlayersPlay before ScreenSing is ever
+  // reachable; F4 can jump here straight from the main menu, so set it too
+  // (QueueApplyRotation below may override it further for rotation).
+  PlayersPlay := IPlayersVals[Ini.Players];
+  QueueApplyRotation;
+
+  // ScreenSing/ScreenScore are normally only ever constructed the first time
+  // the player-name screen is confirmed (UScreenName.pas); F4 can reach here
+  // before that ever happened, so create them lazily instead of dereferencing
+  // a nil global. Never recreate an already-existing one here - it may be the
+  // screen currently on-screen (e.g. F4 pressed again mid-song).
+  if not Assigned(ScreenSing) then
+    ScreenSing := TScreenSingController.Create;
+  if not Assigned(ScreenScore) then
+    ScreenScore := TScreenScore.Create;
+
+  Display.FadeTo(@ScreenSing);
+  Result := true;
 end;
 
 end.

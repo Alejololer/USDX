@@ -604,6 +604,9 @@ begin
         end;
       end;
 
+      SDLK_F2: // focus the song queue panel (doesn't pause - stays out of the way)
+        ScreenPopupQueue.Focus;
+
       SDLK_TAB:
       begin
         if (SDL_ModState = KMOD_LCTRL) then // change visualization preset

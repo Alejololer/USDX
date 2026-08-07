@@ -195,6 +195,9 @@ var
   //popup help system
   ScreenPopupHelp:  TScreenPopupHelp;
 
+  //party song queue panel
+  ScreenPopupQueue: TScreenPopupQueue;
+
   //Notes
   Tex_Left:        array[1..UIni.IMaxPlayerCount] of TTexture;   //rename to tex_note_left
   Tex_Mid:         array[1..UIni.IMaxPlayerCount] of TTexture;   //rename to tex_note_mid
@@ -1067,6 +1070,7 @@ begin
   ScreenPopupCheck := TScreenPopupCheck.Create;
   ScreenPopupError := TScreenPopupError.Create;
   ScreenPopupHelp  := TScreenPopupHelp.Create;
+  ScreenPopupQueue := TScreenPopupQueue.Create;
   SetLoadingTitle('Loading ScreenPopupInfo & ScreenScoreX & ScreenPartyNewRound');
   ScreenPopupInfo := TScreenPopupInfo.Create;
   ScreenPopupInsertUser := TScreenPopupInsertUser.Create;
@@ -1134,6 +1138,7 @@ begin
   FreeAndNil(ScreenPopupInsertUser);
   FreeAndNil(ScreenPopupSendScore);
   FreeAndNil(ScreenPopupScoreDownload);
+  FreeAndNil(ScreenPopupQueue);
   FreeAndNil(ScreenPartyNewRound);
   FreeAndNil(ScreenPartyScore);
   FreeAndNil(ScreenPartyWin);

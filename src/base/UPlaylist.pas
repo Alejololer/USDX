@@ -65,7 +65,6 @@ type
   TPlaylistManager = class
     private
       SongOrderDirty: Boolean;
-      function  FindSongIndexByNames(const Artist, Title: UTF8String): Integer;
       procedure MoveSongIndex(const OldIndex, NewIndex: Integer);
       procedure ApplyPlaylistOrder(Index: Cardinal);
       procedure ReindexAllPlaylists;
@@ -95,6 +94,7 @@ type
 
       procedure   GetNames(var PLNames: array of UTF8String);
       function    GetIndexbySongID(const SongID: Cardinal; const iPlaylist: Integer = -1): Integer;
+      function    FindSongIndexByNames(const Artist, Title: UTF8String): Integer;
     end;
 
     {Modes:

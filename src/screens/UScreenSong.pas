@@ -998,6 +998,29 @@ begin
           Exit;
         end;
 
+      SDLK_F2: // focus the party song queue panel
+        begin
+          ScreenPopupQueue.Focus;
+          Exit;
+        end;
+
+      SDLK_F3: // queue the highlighted song
+        begin
+          if (Interaction >= 0) and (Interaction <= High(CatSongs.Song)) and
+             not CatSongs.Song[Interaction].Main then
+          begin
+            QueueAdd(CatSongs.Song[Interaction].Artist, CatSongs.Song[Interaction].Title);
+            AudioPlayback.PlaySound(SoundLib.Change);
+          end;
+          Exit;
+        end;
+
+      SDLK_F4: // start singing the queue
+        begin
+          QueueStartNext;
+          Exit;
+        end;
+
       SDLK_R:
         begin
           if (Songs.SongList.Count > 0) and
@@ -4179,6 +4202,9 @@ begin
 
   if (Mode = smPartyFree) then
     Party.SaveSungPartySong(Interaction);
+
+  if (Mode = smNormal) then
+    QueueApplyRotation; // keep the first song of the night consistent with queued ones
 
   StopMusicPreview();
 

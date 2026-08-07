@@ -474,6 +474,8 @@ begin
               KeepGoing := ScreenPopupScoreDownload.ParseMouse(mouseBtn, mouseDown, Event.button.x, Event.button.y)
             else if (ScreenPopupHelp <> nil) and (ScreenPopupHelp.Visible) then
               KeepGoing := ScreenPopupHelp.ParseMouse(mouseBtn, mouseDown, Event.button.x, Event.button.y)
+            else if (ScreenPopupQueue <> nil) and (ScreenPopupQueue.Focused) then
+              KeepGoing := ScreenPopupQueue.ParseMouse(mouseBtn, mouseDown, Event.button.x, Event.button.y)
             else
             begin
               KeepGoing := Display.ParseMouse(mouseBtn, mouseDown, Event.button.x, Event.button.y);
@@ -554,6 +556,8 @@ begin
               KeepGoing := ScreenPopupScoreDownload.ParseInput(SimKey, KeyCharUnicode, true)
             else if (ScreenPopupHelp <> nil) and (ScreenPopupHelp.Visible) then
               KeepGoing := ScreenPopupHelp.ParseInput(SimKey, KeyCharUnicode, true)
+            else if (ScreenPopupQueue <> nil) and (ScreenPopupQueue.Focused) then
+              KeepGoing := ScreenPopupQueue.ParseInput(SimKey, KeyCharUnicode, true)
             else if (Display.ShouldHandleInput(LongWord(SimKey), KeyCharUnicode, true, SuppressKey)) then
             begin
               // check if screen wants to exit
